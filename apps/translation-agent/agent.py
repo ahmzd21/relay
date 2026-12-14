@@ -13,7 +13,9 @@ logger = logging.getLogger("translation-agent")
 
 # Initialize DeepL Translator
 deepl_key = os.environ.get("DEEPL_API_KEY", "")
-translator = deepl.Translator(deepl_key) if deepl_key else None
+# deepl 2.x renamed Translator -> DeepLClient; support both SDK versions.
+_deepl_client_class = getattr(deepl, 'Translator', None) or getattr(deepl, 'DeepLClient', None)
+translator = _deepl_client_class(deepl_key) if (deepl_key and _deepl_client_class) else None
 
 # Initialize Gemini & ElevenLabs Keys
 gemini_key = os.environ.get("GEMINI_API_KEY", "")

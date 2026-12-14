@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import { Router, Request, Response, NextFunction } from 'express';
 import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
 import { verifySessionToken } from '../lib/jwt.js';
 import { prisma } from '../lib/prisma.js';
@@ -912,7 +912,10 @@ router.get('/live-count', authMiddleware, async (req: Request, res: Response) =>
  * GET /api/meetings/:id
  * Get a single native meeting's detail.
  */
-router.get('/:id', authMiddleware, async (req: Request, res: Response) => {
+router.get('/:id', authMiddleware, async (req: Request, res: Response, next: NextFunction) => {
+  // Static paths registered later in this router (and the external-meetings
+  // router mounted after it) must not be swallowed by this parameterised route.
+  if (req.params.id === 'schedule' || req.params.id === 'external') return next();
   try {
     const meeting = await prisma.nativeMeeting.findUnique({
       where: { id: req.params.id as string },

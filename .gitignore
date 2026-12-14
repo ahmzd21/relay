@@ -21,6 +21,8 @@ dist/
 
 # testing
 coverage/
+tests/junit/.lib/
+tests/junit/.classes/
 
 # env files
 .env

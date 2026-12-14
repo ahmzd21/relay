@@ -12,9 +12,9 @@ export function normalizeEmail(email: string): string {
  * Check if the domain is a known disposable/temporary email provider.
  */
 export function isDisposableEmail(email: string): boolean {
-  const domain = email.split('@')[1];
-  if (!domain) return false;
-  return isDisposable(domain);
+  if (!email || !email.includes('@')) return false;
+  // email-disposable expects a full address (it extracts and checks the domain itself).
+  return isDisposable(email);
 }
 
 /**

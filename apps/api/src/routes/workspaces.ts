@@ -454,6 +454,22 @@ router.post('/:id/invite', async (req, res: Response) => {
       .then((mod) => mod.sendInviteEmail(trimmedEmail, inviteUrl, invite.workspace.name, invite.invitedBy.fullName))
       .catch((err) => console.error('Failed to send invite email:', err));
 
+    // Web push (non-blocking) when the invitee already has an account/device.
+    const invitedUser = await prisma.user.findUnique({
+      where: { email: trimmedEmail },
+      select: { id: true },
+    });
+    if (invitedUser) {
+      import('../lib/firebase.js')
+        .then((mod) => mod.sendPushToUser(
+          invitedUser.id,
+          'Workspace invitation',
+          `${invite.invitedBy.fullName} invited you to ${invite.workspace.name}`,
+          inviteUrl,
+        ))
+        .catch((err) => console.error('Failed to send invite push:', err));
+    }
+
     return res.status(201).json({
       invite: {
         id: invite.id,

@@ -604,6 +604,16 @@ router.post('/:channelId/messages', authMiddleware, async (req, res: Response) =
           await prisma.channelMention.create({
             data: { messageId: message.id, userId: mentionedUser.id },
           });
+          const mentionedId = mentionedUser.id;
+          const excerpt = (content || '').trim().slice(0, 120);
+          import('../lib/firebase.js')
+            .then((mod) => mod.sendPushToUser(
+              mentionedId,
+              `Mention in #${channel.name}`,
+              `You were mentioned: ${excerpt}`,
+              `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard/channels`,
+            ))
+            .catch((err) => console.error('Failed to send mention push:', err));
         }
       }
     }
@@ -825,6 +835,26 @@ router.post('/:channelId/meetings', authMiddleware, async (req, res: Response) =
     });
 
     broadcastToChannel(channelId, { type: 'meeting:started', meeting });
+
+    // Notify other channel members on their registered devices (non-blocking).
+    const recipients = await prisma.channelMember.findMany({
+      where: { channelId, userId: { not: userId } },
+      select: { userId: true },
+    });
+    const joinUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/meeting/${meeting.roomName || meeting.id}`;
+    import('../lib/firebase.js')
+      .then(async (mod) => {
+        for (const recipient of recipients) {
+          await mod.sendPushToUser(
+            recipient.userId,
+            `Meeting in #${channel.name}`,
+            `${meeting.title} is starting`,
+            joinUrl,
+          );
+        }
+      })
+      .catch((err) => console.error('Failed to send meeting push:', err));
+
     return res.status(201).json({ meeting });
   } catch (error) {
     console.error('Start meeting error:', error);
