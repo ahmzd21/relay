@@ -367,9 +367,14 @@ router.post('/signup', async (req: Request, res: Response) => {
       passwordHash,
     });
 
-    // 6. Create verification token and send email
+    // 6. Create verification token and send email. Delivery failures must not
+    // fail account creation — the user can request another link later.
     const token = await createVerificationToken(result.user.id);
-    await sendVerificationEmail(normalizedEmail, token);
+    try {
+      await sendVerificationEmail(normalizedEmail, token);
+    } catch (err) {
+      console.error('[Signup] Verification email could not be sent:', err);
+    }
 
     return res.status(201).json({
       success: true,
@@ -642,7 +647,11 @@ router.post('/resend-verification', async (req: Request, res: Response) => {
     });
 
     const token = await createVerificationToken(user.id);
-    await sendVerificationEmail(normalizedEmail, token);
+    try {
+      await sendVerificationEmail(normalizedEmail, token);
+    } catch (err) {
+      console.error('[Resend verification] Email could not be sent:', err);
+    }
 
     return res.json({ success: true, message: 'If an unverified account exists, a new email has been sent.' });
   } catch (error) {
@@ -670,7 +679,11 @@ router.post('/forgot-password', async (req: Request, res: Response) => {
       });
 
       const token = await createPasswordResetToken(user.id);
-      await sendPasswordResetEmail(normalizedEmail, token);
+      try {
+        await sendPasswordResetEmail(normalizedEmail, token);
+      } catch (err) {
+        console.error('[Forgot password] Reset email could not be sent:', err);
+      }
     }
 
     // Always return success to prevent email enumeration
