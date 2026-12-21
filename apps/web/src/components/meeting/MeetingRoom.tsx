@@ -1209,15 +1209,6 @@ export function MeetingRoom({ meetingId, onLeave, onRejoin, isHost = false, host
         </div>
       </header>
 
-      {/* Top Left Debug UI */}
-      <div className="fixed top-4 left-4 z-[9999] bg-black/80 text-green-400 font-mono text-[10px] p-2 rounded pointer-events-none whitespace-pre overflow-hidden max-w-sm max-h-[50vh] overflow-y-auto">
-        RAW META: {localParticipant?.metadata || 'none'}{'\n'}
-        chatLang STATE: {chatLang || 'en'}{'\n'}
-        chatTargetLangs: {JSON.stringify(chatTargetLangs)}{'\n'}
-        Last Msg Raw: {chatMessages.length > 0 ? chatMessages[chatMessages.length - 1].message.slice(0, 100) : 'none'}{'\n'}
-        Last Msg Parsed: {chatMessages.length > 0 ? JSON.stringify(getChatMessageText(chatMessages[chatMessages.length - 1])) : 'none'}
-      </div>
-
       {/* Main Conference Layout */}
       <div className="flex-1 relative flex overflow-hidden">
         {/* Video Stage */}

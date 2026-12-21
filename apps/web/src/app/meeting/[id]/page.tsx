@@ -289,6 +289,8 @@ export default function MeetingPage({ params }: MeetingPageProps) {
                   <option value="de">German</option>
                   <option value="ar">Arabic</option>
                   <option value="ur">Urdu</option>
+                  <option value="zh">Chinese</option>
+                  <option value="fr">French</option>
                 </select>
               </div>
 
@@ -309,6 +311,8 @@ export default function MeetingPage({ params }: MeetingPageProps) {
                   <option value="de">German Subtitles</option>
                   <option value="ar">Arabic Subtitles</option>
                   <option value="ur">Urdu Subtitles</option>
+                  <option value="zh">Chinese Subtitles</option>
+                  <option value="fr">French Subtitles</option>
                 </select>
               </div>
 
@@ -329,6 +333,8 @@ export default function MeetingPage({ params }: MeetingPageProps) {
                   <option value="de">Dub in German</option>
                   <option value="ar">Dub in Arabic</option>
                   <option value="ur">Dub in Urdu</option>
+                  <option value="zh">Dub in Chinese</option>
+                  <option value="fr">Dub in French</option>
                 </select>
               </div>
 
@@ -348,6 +354,8 @@ export default function MeetingPage({ params }: MeetingPageProps) {
                   <option value="de">German</option>
                   <option value="ar">Arabic</option>
                   <option value="ur">Urdu</option>
+                  <option value="zh">Chinese</option>
+                  <option value="fr">French</option>
                 </select>
               </div>
             </div>

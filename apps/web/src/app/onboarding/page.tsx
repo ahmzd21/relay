@@ -150,7 +150,9 @@ export default function OnboardingPage() {
                         <option>English</option>
                         <option>Spanish</option>
                         <option>French</option>
-                        <option>Mandarin</option>
+                        <option>Chinese</option>
+                        <option>German</option>
+                        <option>Urdu</option>
                       </select>
                       <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-faint pointer-events-none text-[18px]">keyboard_arrow_down</span>
                     </div>
@@ -167,7 +169,9 @@ export default function OnboardingPage() {
                         <option>Spanish</option>
                         <option>English</option>
                         <option>French</option>
-                        <option>Mandarin</option>
+                        <option>Chinese</option>
+                        <option>German</option>
+                        <option>Urdu</option>
                       </select>
                       <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-faint pointer-events-none text-[18px]">keyboard_arrow_down</span>
                     </div>
@@ -184,7 +188,9 @@ export default function OnboardingPage() {
                         <option>English</option>
                         <option>Spanish</option>
                         <option>French</option>
-                        <option>Mandarin</option>
+                        <option>Chinese</option>
+                        <option>German</option>
+                        <option>Urdu</option>
                       </select>
                       <span className="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-faint pointer-events-none text-[18px]">keyboard_arrow_down</span>
                     </div>

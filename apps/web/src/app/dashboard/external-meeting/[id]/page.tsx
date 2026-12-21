@@ -19,85 +19,6 @@ interface ExternalMeetingDetail {
   recordingUrl: string;
 }
 
-const MOCK_MEETINGS: Record<string, ExternalMeetingDetail> = {
-  'ext-1': {
-    title: 'Q4 Strategy Review',
-    platform: 'Zoom',
-    url: 'https://zoom.us/j/123456789',
-    date: 'Today',
-    time: '2:30 PM',
-    duration: '2h 15m',
-    languages: ['English', 'Spanish'],
-    status: 'translated',
-    participants: [
-      { name: 'Elias Thompson', initials: 'ET', color: 'bg-border text-ink' },
-      { name: 'Sarah Chen', initials: 'SC', color: 'bg-border text-ink' },
-      { name: 'Marcus Klein', initials: 'MK', color: 'bg-border text-ink' },
-    ],
-    summary: 'Comprehensive Q4 strategy review covering revenue targets, product roadmap, and market expansion plans. The team aligned on key priorities including the MENA expansion timeline, enterprise feature development, and customer success initiatives. Budget allocations were finalized for engineering, marketing, and operations.',
-    actionItems: [
-      'Sarah to finalize Q4 marketing budget proposal by Friday',
-      'Marcus to present enterprise feature roadmap at next sync',
-      'Elias to schedule board update meeting for Q4 targets',
-    ],
-    transcript: [
-      { speaker: 'Elias Thompson', time: '14:32', text: 'Welcome everyone to our Q4 strategy review. Let\'s start with revenue projections.' },
-      { speaker: 'Sarah Chen', time: '14:35', text: 'Based on current pipeline, we\'re tracking 15% above Q3 targets. The enterprise segment is showing strongest growth.' },
-      { speaker: 'Marcus Klein', time: '14:40', text: 'The product team has three major features queued for Q4 release that should accelerate enterprise adoption.' },
-      { speaker: 'Elias Thompson', time: '14:45', text: 'Excellent. Let\'s lock in the budget allocations and reconvene next week with detailed plans.' },
-    ],
-    recordingUrl: '#',
-  },
-  'ext-2': {
-    title: 'Product Sync with Partners',
-    platform: 'Microsoft Teams',
-    url: 'https://teams.microsoft.com/l/meetup-join/abc',
-    date: 'Yesterday',
-    time: '10:00 AM',
-    duration: '45m',
-    languages: ['English', 'Arabic'],
-    status: 'translated',
-    participants: [
-      { name: 'Elias Thompson', initials: 'ET', color: 'bg-border text-ink' },
-      { name: 'Yousef Al-Rashid', initials: 'YA', color: 'bg-border text-ink' },
-    ],
-    summary: 'Product synchronization meeting with regional partners to align on feature priorities and integration timelines. Discussed API rate limiting improvements, webhook reliability, and new translation language support. Partners expressed strong interest in the upcoming collaboration features.',
-    actionItems: [
-      'Yousef to share API documentation updates with partners',
-      'Schedule follow-up for webhook integration testing',
-    ],
-    transcript: [
-      { speaker: 'Elias Thompson', time: '10:02', text: 'Good morning Yousef. Let\'s review the partner feedback on our latest API release.' },
-      { speaker: 'Yousef Al-Rashid', time: '10:05', text: 'The partners are very happy with the rate limiting improvements. They\'re asking about webhook reliability next.' },
-      { speaker: 'Elias Thompson', time: '10:10', text: 'We have improvements scheduled for Q4. Let\'s get them on a beta test group.' },
-    ],
-    recordingUrl: '#',
-  },
-  'ext-3': {
-    title: 'Client Onboarding Call',
-    platform: 'Google Meet',
-    url: 'https://meet.google.com/abc-xyz-def',
-    date: '2 days ago',
-    time: '4:00 PM',
-    duration: '30m',
-    languages: ['English', 'French'],
-    status: 'processing',
-    participants: [
-      { name: 'Elias Thompson', initials: 'ET', color: 'bg-border text-ink' },
-      { name: 'Sofia Martinez', initials: 'SM', color: 'bg-border text-ink' },
-    ],
-    summary: 'New client onboarding session covering platform setup, team configuration, and initial training. Client expressed enthusiasm about the real-time translation capabilities and requested custom language pair support for their specific use case.',
-    actionItems: [
-      'Sofia to configure client workspace and invite team members',
-      'Schedule technical training session for next week',
-    ],
-    transcript: [
-      { speaker: 'Elias Thompson', time: '16:02', text: 'Welcome to Relay. Let me walk you through the platform setup process.' },
-      { speaker: 'Sofia Martinez', time: '16:05', text: 'I\'ll help configure your workspace and add your team members.' },
-    ],
-    recordingUrl: '#',
-  },
-};
 
 const PLATFORM_ICONS: Record<string, { icon: string; color: string; bg: string }> = {
   Zoom: { icon: 'videocam', color: 'text-blue-600', bg: 'bg-blue-50' },
@@ -113,7 +34,7 @@ export default function ExternalMeetingDetailPage() {
   const meetingId = params.id as string;
 
   const [activeTab, setActiveTab] = useState<'summary' | 'transcript' | 'actions'>('summary');
-  const [meeting, setMeeting] = useState<ExternalMeetingDetail>(MOCK_MEETINGS[meetingId] || MOCK_MEETINGS['ext-1']);
+  const [meeting, setMeeting] = useState<ExternalMeetingDetail | null>(null);
 
   useEffect(() => {
     const fetchMeeting = async () => {
@@ -157,13 +78,27 @@ export default function ExternalMeetingDetailPage() {
         console.warn('Could not fetch meeting detail from API, using fallback data');
       }
 
-      if (MOCK_MEETINGS[meetingId]) {
-        setMeeting(MOCK_MEETINGS[meetingId]);
-      }
     };
 
     fetchMeeting();
   }, [meetingId]);
+
+  if (!meeting) {
+    return (
+      <>
+        <main className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden relative">
+          <DashboardHeader />
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-10 z-10">
+            <div className="max-w-4xl mx-auto py-20 text-center text-muted">
+              <span className="material-symbols-outlined text-4xl">meeting_room</span>
+              <p className="mt-4 font-bold text-ink">Meeting not found</p>
+              <p className="text-sm mt-2">It may still be loading, or it has been removed.</p>
+            </div>
+          </div>
+        </main>
+      </>
+    );
+  }
 
   const platform = PLATFORM_ICONS[meeting.platform] || PLATFORM_ICONS['Zoom'];
 

@@ -64,13 +64,18 @@ router.get('/me', authMiddleware, async (req: Request, res: Response) => {
 const profileSchema = z.object({
   fullName: z.string().min(1, 'Full name is required').max(100).optional(),
   jobRole: z.string().max(100).optional(),
+  languagePreferences: z.object({
+    speaking: z.string().optional(),
+    hearing: z.string().optional(),
+    subtitles: z.string().optional(),
+  }).optional(),
 });
 
 router.patch('/profile', authMiddleware, async (req: Request, res: Response) => {
   try {
     const body = profileSchema.parse(req.body);
 
-    if (!body.fullName && body.jobRole === undefined) {
+    if (!body.fullName && body.jobRole === undefined && !body.languagePreferences) {
       return res.status(400).json({ error: 'Nothing to update' });
     }
 
@@ -83,9 +88,17 @@ router.patch('/profile', authMiddleware, async (req: Request, res: Response) => 
       data.fullName = body.fullName;
     }
 
-    if (body.jobRole !== undefined) {
+    if (body.jobRole !== undefined || body.languagePreferences) {
       const currentSettings = (user.settings || {}) as Record<string, unknown>;
-      data.settings = { ...currentSettings, jobRole: body.jobRole };
+      const nextSettings: Record<string, unknown> = { ...currentSettings };
+      if (body.jobRole !== undefined) nextSettings.jobRole = body.jobRole;
+      if (body.languagePreferences) {
+        nextSettings.languages = {
+          ...((currentSettings.languages as Record<string, unknown>) || {}),
+          ...body.languagePreferences,
+        };
+      }
+      data.settings = nextSettings;
     }
 
     const updatedUser = await prisma.user.update({

@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main, phase-0, deploy-ready]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: relay
+          POSTGRES_PASSWORD: relay
+          POSTGRES_DB: relay
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U relay"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ['1025:1025']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.10.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Push test schema
+        env:
+          DATABASE_URL: postgresql://relay:relay@localhost:5432/relay
+        run: pnpm db:push
+
+      - name: Build all packages
+        run: pnpm build
+
+      - name: API unit and integration tests
+        working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql://relay:relay@localhost:5432/relay
+          JWT_SECRET: ci-test-secret-at-least-32-characters-long
+          NODE_ENV: test
+          EMAIL_PROVIDER: mailpit
+          MAILPIT_HOST: localhost
+          MAILPIT_PORT: '1025'
+          FRONTEND_URL: http://localhost:3000
+        run: pnpm exec vitest run
+
+      - name: Translation agent unit tests
+        run: python3 -m unittest discover -s apps/translation-agent -p 'test_*.py'

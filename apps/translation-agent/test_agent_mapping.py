@@ -30,8 +30,8 @@ LANG_MAP = namespace["LANG_MAP"]
 
 
 class LanguageMappingTests(unittest.TestCase):
-    def test_lang_map_contains_core_languages(self):
-        for code in ("en", "es", "de", "ar", "ur"):
+    def test_lang_map_contains_all_seven_scoped_languages(self):
+        for code in ("en", "es", "de", "ar", "ur", "zh", "fr"):
             self.assertIn(code, LANG_MAP)
 
     def test_deepl_mapping(self):
@@ -41,12 +41,11 @@ class LanguageMappingTests(unittest.TestCase):
         self.assertEqual(map_deepl_lang("zh"), "ZH")
 
     def test_deepgram_supported_languages(self):
-        for code in ("en", "es", "de", "ar", "ur"):
+        for code in ("en", "es", "de", "ar", "ur", "zh", "fr"):
             self.assertEqual(map_deepgram_lang(code), code)
 
     def test_deepgram_falls_back_to_english(self):
-        self.assertEqual(map_deepgram_lang("zh"), "en")
-        self.assertEqual(map_deepgram_lang("fr"), "en")
+        self.assertEqual(map_deepgram_lang("not-a-code"), "en")
         self.assertEqual(map_deepgram_lang("not-a-code"), "en")
 
 

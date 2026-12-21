@@ -153,14 +153,14 @@ export default function Home() {
               millisecond latency.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 max-w-sm sm:max-w-prose mx-auto sm:max-w-none justify-center gap-3 sm:gap-4">
-              <button className="w-full bg-gradient-to-r from-accent to-accent-deep text-white px-5 sm:px-8 py-3 sm:py-4 rounded-full font-bold text-base sm:text-lg flex items-center justify-center gap-2 hover:scale-105 transition-transform shadow-pop">
+              <Link href="/dashboard/native-meeting" className="w-full bg-gradient-to-r from-accent to-accent-deep text-white px-5 sm:px-8 py-3 sm:py-4 rounded-full font-bold text-base sm:text-lg flex items-center justify-center gap-2 hover:scale-105 transition-transform shadow-pop">
                 <span className="material-symbols-outlined">video_call</span>
                 Start Native Meeting
-              </button>
-              <button className="w-full bg-surface text-ink border border-border px-5 sm:px-8 py-3 sm:py-4 rounded-full font-bold text-base sm:text-lg flex items-center justify-center gap-2 hover:border-border-strong hover:scale-105 transition-all shadow-card">
+              </Link>
+              <Link href="/dashboard/external-meeting" className="w-full bg-surface text-ink border border-border px-5 sm:px-8 py-3 sm:py-4 rounded-full font-bold text-base sm:text-lg flex items-center justify-center gap-2 hover:border-border-strong hover:scale-105 transition-all shadow-card">
                 <span className="material-symbols-outlined">link</span>
                 Connect Third-Party Link
-              </button>
+              </Link>
             </div>
           </div>
         </section>

@@ -27,6 +27,8 @@ LANG_MAP = {
     "de": "German",
     "ar": "Arabic",
     "ur": "Urdu",
+    "zh": "Chinese",
+    "fr": "French",
 }
 
 def map_deepl_lang(lang_code: str) -> str:
@@ -39,7 +41,7 @@ def map_deepl_lang(lang_code: str) -> str:
 def map_deepgram_lang(lang_code: str) -> str:
     """Map language codes for Deepgram STT."""
     code = lang_code.lower().strip()
-    if code in ["en", "es", "de", "ar", "ur"]:
+    if code in ["en", "es", "de", "ar", "ur", "zh", "fr"]:
         return code
     return "en"
 

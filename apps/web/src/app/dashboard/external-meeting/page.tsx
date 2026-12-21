@@ -36,87 +36,6 @@ const SUPPORTED_LANGUAGES = [
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
-const MOCK_MEETINGS: ExternalMeeting[] = [
-  {
-    id: 'ext-1',
-    title: 'Q4 Strategy Review',
-    platform: 'Zoom',
-    url: 'https://zoom.us/j/123456789',
-    time: '14:30',
-    date: '2026-08-07',
-    duration: '2h 15m',
-    status: 'translated',
-    participants: [
-      { name: 'Elias Thompson', initials: 'ET', color: 'bg-border text-ink' },
-      { name: 'Sarah Chen', initials: 'SC', color: 'bg-border text-ink' },
-      { name: 'Marcus Klein', initials: 'MK', color: 'bg-border text-ink' },
-    ],
-    languages: ['English', 'Spanish'],
-  },
-  {
-    id: 'ext-2',
-    title: 'Product Sync with Partners',
-    platform: 'Microsoft Teams',
-    url: 'https://teams.microsoft.com/l/meetup-join/abc',
-    time: '10:00',
-    date: '2026-08-06',
-    duration: '45m',
-    status: 'translated',
-    participants: [
-      { name: 'Elias Thompson', initials: 'ET', color: 'bg-border text-ink' },
-      { name: 'Yousef Al-Rashid', initials: 'YA', color: 'bg-border text-ink' },
-    ],
-    languages: ['English', 'Arabic'],
-  },
-  {
-    id: 'ext-3',
-    title: 'Client Onboarding Call',
-    platform: 'Google Meet',
-    url: 'https://meet.google.com/abc-xyz-def',
-    time: '16:00',
-    date: '2026-08-05',
-    duration: '30m',
-    status: 'processing',
-    participants: [
-      { name: 'Elias Thompson', initials: 'ET', color: 'bg-border text-ink' },
-      { name: 'Sofia Martinez', initials: 'SM', color: 'bg-border text-ink' },
-    ],
-    languages: ['English', 'French'],
-  },
-  {
-    id: 'ext-4',
-    title: 'Engineering Standup',
-    platform: 'Zoom',
-    url: 'https://zoom.us/j/987654321',
-    time: '09:00',
-    date: '2026-08-04',
-    duration: '15m',
-    status: 'translated',
-    participants: [
-      { name: 'Elias Thompson', initials: 'ET', color: 'bg-border text-ink' },
-      { name: 'Wei Zhang', initials: 'WZ', color: 'bg-border text-ink' },
-      { name: 'Priya Sharma', initials: 'PS', color: 'bg-border text-ink' },
-      { name: 'Marcus Klein', initials: 'MK', color: 'bg-border text-ink' },
-    ],
-    languages: ['English'],
-  },
-  {
-    id: 'ext-5',
-    title: 'Investor Update Call',
-    platform: 'Google Meet',
-    url: 'https://meet.google.com/xyz-abc-123',
-    time: '11:00',
-    date: '2026-08-02',
-    duration: '1h',
-    status: 'ended',
-    participants: [
-      { name: 'Elias Thompson', initials: 'ET', color: 'bg-border text-ink' },
-      { name: 'David Park', initials: 'DP', color: 'bg-border text-ink' },
-      { name: 'Elena Rostova', initials: 'ER', color: 'bg-border text-ink' },
-    ],
-    languages: ['English', 'Japanese'],
-  },
-];
 
 const PLATFORM_ICONS: Record<string, { icon: string; color: string; bg: string; name: string }> = {
   Zoom: { icon: 'videocam', color: 'text-blue-600', bg: 'bg-blue-50', name: 'Zoom' },
@@ -132,7 +51,7 @@ export default function ExternalMeetingPage() {
   const [isConnecting, setIsConnecting] = useState(false);
   const [activeTab, setActiveTab] = useState<'all' | 'zoom' | 'meet' | 'teams'>('all');
 
-  const [meetings, setMeetings] = useState<ExternalMeeting[]>(MOCK_MEETINGS);
+  const [meetings, setMeetings] = useState<ExternalMeeting[]>([]);
 
   // Fetch real meetings from API
   useEffect(() => {

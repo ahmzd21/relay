@@ -31,6 +31,36 @@ export default function SettingsPage() {
   const [speakingLanguage, setSpeakingLanguage] = useState('english');
   const [hearingLanguage, setHearingLanguage] = useState('english');
   const [subtitleLanguage, setSubtitleLanguage] = useState('english');
+
+  useEffect(() => {
+    const languages = (user?.settings as { languages?: Record<string, string> } | null)?.languages;
+    if (languages?.speaking) setSpeakingLanguage(languages.speaking);
+    if (languages?.hearing) setHearingLanguage(languages.hearing);
+    if (languages?.subtitles) setSubtitleLanguage(languages.subtitles);
+  }, [user]);
+
+  const handleSaveLanguages = async () => {
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          languagePreferences: {
+            speaking: speakingLanguage,
+            hearing: hearingLanguage,
+            subtitles: subtitleLanguage,
+          },
+        }),
+      });
+      if (!res.ok) throw new Error('Save failed');
+      await refetchUser();
+      setStatusMessage('Language preferences saved');
+    } catch {
+      setStatusMessage('Could not save language preferences');
+    }
+    setTimeout(() => setStatusMessage(null), 3000);
+  };
   const [selectedVoice, setSelectedVoice] = useState('natural');
 
   // 2FA state
@@ -497,7 +527,9 @@ export default function SettingsPage() {
                         { value: 'spanish', label: 'Spanish' },
                         { value: 'french', label: 'French' },
                         { value: 'arabic', label: 'Arabic' },
-                        { value: 'mandarin', label: 'Mandarin' },
+                        { value: 'zh', label: 'Chinese' },
+                        { value: 'de', label: 'German' },
+                        { value: 'ur', label: 'Urdu' },
                         { value: 'japanese', label: 'Japanese' },
                       ]}
                     />
@@ -510,7 +542,9 @@ export default function SettingsPage() {
                         { value: 'spanish', label: 'Spanish' },
                         { value: 'french', label: 'French' },
                         { value: 'arabic', label: 'Arabic' },
-                        { value: 'mandarin', label: 'Mandarin' },
+                        { value: 'zh', label: 'Chinese' },
+                        { value: 'de', label: 'German' },
+                        { value: 'ur', label: 'Urdu' },
                         { value: 'japanese', label: 'Japanese' },
                       ]}
                     />
@@ -523,10 +557,20 @@ export default function SettingsPage() {
                         { value: 'spanish', label: 'Spanish' },
                         { value: 'french', label: 'French' },
                         { value: 'arabic', label: 'Arabic' },
-                        { value: 'mandarin', label: 'Mandarin' },
+                        { value: 'zh', label: 'Chinese' },
+                        { value: 'de', label: 'German' },
+                        { value: 'ur', label: 'Urdu' },
                         { value: 'japanese', label: 'Japanese' },
                       ]}
                     />
+                  </div>
+                  <div className="mt-6 flex justify-end">
+                    <button
+                      onClick={handleSaveLanguages}
+                      className="bg-accent text-white px-6 py-2.5 rounded-full text-sm font-bold hover:brightness-105 transition-all"
+                    >
+                      Save Language Preferences
+                    </button>
                   </div>
                 </div>
 
