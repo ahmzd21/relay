@@ -49,6 +49,12 @@ router.get('/', authMiddleware, async (req, res: Response) => {
     const prevPeriodStart = new Date(periodStart.getTime() - days * 24 * 60 * 60 * 1000);
 
     const isOrg = workspaceId !== 'personal';
+    if (isOrg) {
+      const member = await prisma.workspaceMember.findUnique({
+        where: { workspaceId_userId: { workspaceId, userId } },
+      });
+      if (!member) return res.status(403).json({ error: 'Forbidden: not a workspace member' });
+    }
     const userIds = isOrg ? await getUserIdsForWorkspace(workspaceId) : [userId];
 
     if (isOrg && userIds.length === 0) {

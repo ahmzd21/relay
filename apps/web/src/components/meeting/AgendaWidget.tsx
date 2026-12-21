@@ -10,7 +10,7 @@ export interface AgendaItem {
   done: boolean;
 }
 
-export function AgendaWidget() {
+export function AgendaWidget({ hostKey = '' }: { hostKey?: string }) {
   const room = useRoomContext();
   const { localParticipant } = useLocalParticipant();
   const [agenda, setAgenda] = useState<AgendaItem[]>([]);
@@ -73,7 +73,7 @@ export function AgendaWidget() {
       await fetch(`${apiUrl}/api/meetings/agenda`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roomName: room.name, agenda: newAgenda })
+        body: JSON.stringify({ roomName: room.name, agenda: newAgenda, hostKey })
       });
     } catch (e) {
       console.error('Failed to update agenda', e);

@@ -81,4 +81,20 @@ describe('API integration (live local Postgres + Mailpit)', () => {
     expect(res.status).toBe(200);
     expect(Array.isArray(res.body)).toBe(true);
   });
+
+  it('meeting mutation endpoints reject unauthenticated callers', async () => {
+    expect((await request(app).post('/api/meetings/agenda')
+      .send({ roomName: 'test-room', agenda: [] })).status).toBe(401);
+    expect((await request(app).post('/api/meetings/participant-metadata')
+      .send({ roomName: 'test-room', identity: 'x', metadata: {} })).status).toBe(401);
+    expect((await request(app).post('/api/meetings/translate')
+      .send({ text: 'hi', targets: ['es'] })).status).toBe(401);
+  });
+
+  it('cross-workspace queries are rejected for non-members', async () => {
+    expect((await request(app).get('/api/meetings/schedule?workspaceId=not-a-member')
+      .set('Cookie', sessionCookie)).status).toBe(403);
+    expect((await request(app).get('/api/statistics?workspaceId=not-a-member')
+      .set('Cookie', sessionCookie)).status).toBe(403);
+  });
 });

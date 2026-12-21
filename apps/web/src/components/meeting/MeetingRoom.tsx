@@ -1089,7 +1089,7 @@ export function MeetingRoom({ meetingId, onLeave, onRejoin, isHost = false, host
       <CustomAudioRenderer audioLang={audioLang} />
       <CustomSubtitles subtitleLang={subtitleLang} />
       <ReactionsOverlay />
-      <AgendaWidget />
+      <AgendaWidget hostKey={hostKey} />
       <KeyboardShortcuts
         onToggleMic={toggleMic}
         onToggleVideo={toggleVideo}

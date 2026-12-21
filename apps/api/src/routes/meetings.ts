@@ -3,6 +3,8 @@ import { AccessToken, RoomServiceClient } from 'livekit-server-sdk';
 import { verifySessionToken } from '../lib/jwt.js';
 import { prisma } from '../lib/prisma.js';
 import { authMiddleware } from '../middleware/auth.js';
+import { rateLimit } from '../middleware/rateLimit.js';
+import { generateHostKey, hostKeyMatches } from '../lib/hostKey.js';
 import { cleanupStaleMeetings } from '../lib/cleanup.js';
 
 const router = Router();
@@ -17,6 +19,30 @@ const roomService = new RoomServiceClient(
   apiKey,
   apiSecret
 );
+
+/** Verify that a supplied host key matches the one stored in room metadata. */
+async function isRoomHost(roomName: string, hostKey: string): Promise<boolean> {
+  const rooms = await roomService.listRooms([roomName]);
+  if (rooms.length === 0) return false;
+  try {
+    const meta = JSON.parse(rooms[0].metadata || '{}');
+    return hostKeyMatches(hostKey, meta.hostKey);
+  } catch {
+    return false;
+  }
+}
+
+/** Only these participant metadata fields may be changed by a client. */
+const EDITABLE_PARTICIPANT_FIELDS = ['preferences', 'isHandRaised'];
+
+/** Workspace membership guard for cross-workspace query parameters. */
+async function canAccessWorkspace(userId: string, workspaceId: string | undefined): Promise<boolean> {
+  if (!workspaceId || workspaceId === 'personal') return true;
+  const member = await prisma.workspaceMember.findUnique({
+    where: { workspaceId_userId: { workspaceId, userId } },
+  });
+  return !!member;
+}
 
 /**
  * GET /api/meetings/check/:roomName
@@ -134,7 +160,7 @@ router.get('/token', async (req: Request, res: Response) => {
       }
 
       isHost = true;
-      effectiveHostKey = hostKey || Math.random().toString(36).substring(2, 10);
+      effectiveHostKey = hostKey || generateHostKey();
 
       try {
         await roomService.createRoom({
@@ -179,7 +205,7 @@ router.get('/token', async (req: Request, res: Response) => {
       const roomMeta = JSON.parse(existingRoom.metadata || '{}');
 
       // Rejoining host: matching hostKey, or same identity that created the room.
-      const keyMatches = !!roomMeta.hostKey && hostKey === roomMeta.hostKey;
+      const keyMatches = hostKeyMatches(hostKey, roomMeta.hostKey);
       const identityMatches = !!roomMeta.hostIdentity && roomMeta.hostIdentity === userId;
 
       if (requestedHost && (keyMatches || identityMatches)) {
@@ -245,7 +271,7 @@ router.get('/token', async (req: Request, res: Response) => {
  * POST /api/meetings/control
  * Host control actions (mute all, permissions, lock mic/cam)
  */
-router.post('/control', async (req: Request, res: Response) => {
+router.post('/control', rateLimit(60, 60_000, 'meeting-control'), async (req: Request, res: Response) => {
   try {
     // Accept both naming conventions the clients use.
     const roomName = req.body.roomName || req.body.meetingId;
@@ -263,7 +289,7 @@ router.post('/control', async (req: Request, res: Response) => {
         return res.status(404).json({ error: 'Room not found on server' });
       }
       const roomMeta = JSON.parse(rooms[0].metadata || '{}');
-      if (roomMeta.hostKey !== hostKey) {
+      if (!hostKeyMatches(hostKey, roomMeta.hostKey)) {
         return res.status(401).json({ error: 'Unauthorized: Invalid Host Key' });
       }
     } catch (e) {
@@ -428,11 +454,14 @@ router.post('/control', async (req: Request, res: Response) => {
  * POST /api/meetings/agenda
  * Agenda Management
  */
-router.post('/agenda', async (req: Request, res: Response) => {
+router.post('/agenda', rateLimit(30, 60_000, 'meeting-agenda'), async (req: Request, res: Response) => {
   try {
-    const { roomName, agenda } = req.body;
+    const { roomName, agenda, hostKey } = req.body;
     if (!roomName || !agenda || !Array.isArray(agenda)) {
       return res.status(400).json({ error: 'Missing roomName or invalid agenda' });
+    }
+    if (!await isRoomHost(roomName, hostKey || '')) {
+      return res.status(401).json({ error: 'Unauthorized: host key required' });
     }
 
     const rooms = await roomService.listRooms([roomName]);
@@ -461,14 +490,41 @@ router.post('/agenda', async (req: Request, res: Response) => {
  * POST /api/meetings/participant-metadata
  * Metadata Updates
  */
-router.post('/participant-metadata', async (req: Request, res: Response) => {
+router.post('/participant-metadata', rateLimit(120, 60_000, 'participant-meta'), async (req: Request, res: Response) => {
   try {
-    const { roomName, identity, metadata } = req.body;
-    if (!roomName || !identity || !metadata) {
+    const { roomName, identity, metadata, hostKey } = req.body;
+    if (!roomName || !identity || !metadata || typeof metadata !== 'object') {
       return res.status(400).json({ error: 'Missing required parameters' });
     }
 
-    await roomService.updateParticipant(roomName, identity, JSON.stringify(metadata));
+    // Guests authenticate with the host key only when acting as host; ordinary
+    // participants authenticate with their session and may only edit themselves.
+    const isHost = await isRoomHost(roomName, hostKey || '');
+    const session = await verifySessionToken(req.cookies?.relay_session || '').catch(() => null);
+    if (!isHost && !session) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    if (!isHost && session && !identity.startsWith(`${session.userId}__`)) {
+      return res.status(403).json({ error: 'Cannot update another participant' });
+    }
+
+    const participants = await roomService.listParticipants(roomName);
+    const participant = participants.find((p) => p.identity === identity);
+    if (!participant) return res.status(404).json({ error: 'Participant not found' });
+
+    const clean: Record<string, unknown> = {};
+    for (const field of EDITABLE_PARTICIPANT_FIELDS) {
+      if (field in metadata) clean[field] = metadata[field];
+    }
+    if (Object.keys(clean).length === 0) {
+      return res.status(400).json({ error: 'No editable fields supplied' });
+    }
+
+    let existing: Record<string, unknown> = {};
+    try { existing = JSON.parse(participant.metadata || '{}'); } catch {}
+    await roomService.updateParticipant(
+      roomName, identity, JSON.stringify({ ...existing, ...clean }),
+    );
     return res.json({ success: true });
   } catch (error: any) {
     console.error('[Meetings API] Error updating participant metadata:', error);
@@ -608,7 +664,7 @@ ${text}
  * text — echoing the original back as if it were a translation is what made chat
  * look like it ignored the reader's language preference.
  */
-router.post('/translate', async (req: Request, res: Response) => {
+router.post('/translate', authMiddleware, rateLimit(120, 60_000, 'chat-translate'), async (req: Request, res: Response) => {
   try {
     const { text, targets } = req.body;
     if (!text || typeof text !== 'string') {
@@ -721,6 +777,9 @@ router.get('/', authMiddleware, async (req: Request, res: Response) => {
     await cleanupStaleMeetings();
     const userId = req.user!.userId;
     const workspaceId = req.query.workspaceId as string | undefined;
+    if (!await canAccessWorkspace(userId, workspaceId)) {
+      return res.status(403).json({ error: 'Forbidden: not a workspace member' });
+    }
     const limit = Math.min(parseInt(req.query.limit as string) || 20, 50);
 
     const where: any = {};
@@ -762,6 +821,9 @@ router.get('/recent', authMiddleware, async (req: Request, res: Response) => {
     await cleanupStaleMeetings();
     const userId = req.user!.userId;
     const workspaceId = req.query.workspaceId as string | undefined;
+    if (!await canAccessWorkspace(userId, workspaceId)) {
+      return res.status(403).json({ error: 'Forbidden: not a workspace member' });
+    }
     const limit = Math.min(parseInt(req.query.limit as string) || 6, 20);
 
     const isOrg = !!workspaceId;
@@ -869,6 +931,9 @@ router.get('/live-count', authMiddleware, async (req: Request, res: Response) =>
   try {
     const userId = req.user!.userId;
     const workspaceId = req.query.workspaceId as string | undefined;
+    if (!await canAccessWorkspace(userId, workspaceId)) {
+      return res.status(403).json({ error: 'Forbidden: not a workspace member' });
+    }
 
     const isOrg = !!workspaceId;
     let memberUserIds: string[] = [userId];
@@ -917,6 +982,7 @@ router.get('/:id', authMiddleware, async (req: Request, res: Response, next: Nex
   // router mounted after it) must not be swallowed by this parameterised route.
   if (req.params.id === 'schedule' || req.params.id === 'external') return next();
   try {
+    const userId = req.user!.userId;
     const meeting = await prisma.nativeMeeting.findUnique({
       where: { id: req.params.id as string },
       include: { creator: { select: { id: true, fullName: true, avatar: true } } },
@@ -924,6 +990,9 @@ router.get('/:id', authMiddleware, async (req: Request, res: Response, next: Nex
 
     if (!meeting) {
       return res.status(404).json({ error: 'Meeting not found' });
+    }
+    if (meeting.createdById !== userId && !await canAccessWorkspace(userId, meeting.workspaceId || undefined)) {
+      return res.status(403).json({ error: 'Forbidden' });
     }
 
     return res.json(meeting);
@@ -939,6 +1008,16 @@ router.get('/:id', authMiddleware, async (req: Request, res: Response, next: Nex
  */
 router.patch('/:id', authMiddleware, async (req: Request, res: Response) => {
   try {
+    const userId = req.user!.userId;
+    const existing = await prisma.nativeMeeting.findUnique({
+      where: { id: req.params.id as string },
+      select: { createdById: true, workspaceId: true },
+    });
+    if (!existing) return res.status(404).json({ error: 'Meeting not found' });
+    if (existing.createdById !== userId && !await canAccessWorkspace(userId, existing.workspaceId || undefined)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+
     const { status, endedAt, durationMinutes, summary, actionItems, transcript, participantCount, languages } = req.body as {
       status?: string;
       endedAt?: string;
@@ -979,6 +1058,9 @@ router.get('/schedule', authMiddleware, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.userId;
     const workspaceId = (req.query.workspaceId as string) || undefined;
+    if (!await canAccessWorkspace(userId, workspaceId)) {
+      return res.status(403).json({ error: 'Forbidden: not a workspace member' });
+    }
     const range = (req.query.range as string) || 'all'; // today | week | all
 
     const now = new Date();

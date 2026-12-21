@@ -47,6 +47,14 @@ export function initWebSocketServer(server: Server): WebSocketServer {
       socket.close(4001, 'Unauthorized');
       return;
     }
+    const dbUser = await prisma.user.findUnique({
+      where: { id: user.userId },
+      select: { deletedAt: true },
+    });
+    if (!dbUser || dbUser.deletedAt) {
+      socket.close(4001, 'Unauthorized');
+      return;
+    }
 
     socket.userId = user.userId;
 

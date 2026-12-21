@@ -909,7 +909,7 @@ router.post('/2fa/verify-login', async (req: Request, res: Response) => {
     }
 
     const user = await prisma.user.findUnique({ where: { id: payload.userId } });
-    if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
+    if (!user || user.deletedAt || !user.twoFactorEnabled || !user.twoFactorSecret) {
       return res.status(400).json({ error: 'Invalid request' });
     }
 
